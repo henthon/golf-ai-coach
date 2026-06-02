@@ -25,7 +25,10 @@ const els = {
   swingCount: $("#swingCount"),
   cueCount: $("#cueCount"),
   bestTempo: $("#bestTempo"),
-  consistencyScore: $("#consistencyScore")
+  consistencyScore: $("#consistencyScore"),
+  remoteButton: $("#remoteButton"),
+  remoteModal: $("#remoteModal"),
+  remoteUrlBox: $("#remoteUrlBox")
 };
 
 const state = {
@@ -347,6 +350,7 @@ function resetAnalysis(announce = true) {
 
 function beginAnalysis() {
   state.running = true;
+  remoteRelay?.postState();
   state.startedAt = Date.now();
   state.swingCount = 0;
   state.cueCount = 0;
@@ -394,6 +398,7 @@ function beginDemo() {
 
 function stopAnalysis() {
   state.running = false;
+  remoteRelay?.postState();
   stopSource();
   clearInterval(state.clockTimer);
   els.start.innerHTML = '<span class="button-icon">▶</span><span>开始实时指导</span>';
@@ -846,6 +851,7 @@ els.mute.addEventListener("click", () => {
   state.muted = !state.muted;
   els.muteIcon.textContent = state.muted ? "🔇" : "🔊";
   if (!state.muted) speak("语音提示已打开。", true);
+  remoteRelay?.postState();
 });
 
 els.testAudio.addEventListener("click", async () => {
@@ -880,6 +886,7 @@ els.clearLog.addEventListener("click", () => {
 els.strictness.addEventListener("input", (event) => {
   state.strictness = Number(event.target.value);
   els.strictnessLabel.textContent = strictnessMap[state.strictness].label;
+  remoteRelay?.postState();
 });
 
 document.querySelectorAll(".segment").forEach((button) => {
@@ -890,12 +897,133 @@ document.querySelectorAll(".segment").forEach((button) => {
     els.viewLabel.textContent = modeCopy[state.mode];
     resetAnalysis(false);
     addCue(`${modeCopy[state.mode]}已启用。保持完整身体进入画面，我会按这个角度判断。`, "info");
+    remoteRelay?.postState();
   });
 });
 
 document.addEventListener("visibilitychange", () => {
   if (document.hidden && "speechSynthesis" in window) window.speechSynthesis.cancel();
 });
+
+// ── Remote relay ──────────────────────────────────────────────────────────────
+
+const remoteRelay = (() => {
+  let available = false;
+  let failCount = 0;
+
+  async function postState() {
+    if (!available) return;
+    try {
+      await fetch("/rc/state", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          running: state.running,
+          muted: state.muted,
+          mode: state.mode,
+          strictness: state.strictness
+        })
+      });
+    } catch { /* ignore */ }
+  }
+
+  function dispatch(cmd) {
+    switch (cmd.type) {
+      case "start":
+        if (!state.running) { unlockAudio(); startCamera(); }
+        break;
+      case "stop":
+        if (state.running) stopAnalysis();
+        break;
+      case "calibrate":
+        resetAnalysis(true);
+        break;
+      case "demo":
+        if (state.running) stopAnalysis();
+        unlockAudio();
+        beginDemo();
+        break;
+      case "mute":
+        state.muted = !state.muted;
+        els.muteIcon.textContent = state.muted ? "🔇" : "🔊";
+        if (!state.muted) speak("语音提示已打开。", true);
+        postState();
+        break;
+      case "testAudio":
+        els.testAudio.click();
+        break;
+      case "mode": {
+        const btn = document.querySelector(`.segment[data-mode="${cmd.value}"]`);
+        if (btn) btn.click();
+        break;
+      }
+      case "strictness":
+        if ([1, 2, 3].includes(cmd.value)) {
+          state.strictness = cmd.value;
+          els.strictness.value = cmd.value;
+          els.strictnessLabel.textContent = strictnessMap[cmd.value].label;
+          postState();
+        }
+        break;
+    }
+  }
+
+  async function poll() {
+    try {
+      const res = await fetch("/rc");
+      if (!res.ok) throw new Error(res.status);
+      const cmds = await res.json();
+      if (!available) {
+        available = true;
+        failCount = 0;
+        els.remoteButton.classList.add("connected");
+      }
+      cmds.forEach(dispatch);
+    } catch {
+      failCount += 1;
+      if (failCount >= 4 && available) {
+        available = false;
+        els.remoteButton.classList.remove("connected");
+      }
+    }
+  }
+
+  setInterval(poll, 800);
+  poll();
+
+  return { postState };
+})();
+
+// ── Remote modal ──────────────────────────────────────────────────────────────
+
+els.remoteButton.addEventListener("click", () => {
+  const url = window.location.origin + "/remote.html";
+  els.remoteUrlBox.textContent = url;
+  els.remoteModal.classList.remove("hidden");
+});
+
+$("#closeRemoteModal").addEventListener("click", () => {
+  els.remoteModal.classList.add("hidden");
+});
+
+els.remoteModal.addEventListener("click", (event) => {
+  if (event.target === els.remoteModal) els.remoteModal.classList.add("hidden");
+});
+
+$("#copyRemoteUrl").addEventListener("click", () => {
+  const url = window.location.origin + "/remote.html";
+  const btn = $("#copyRemoteUrl");
+  navigator.clipboard?.writeText(url).then(() => {
+    btn.textContent = "已复制 ✓";
+    window.setTimeout(() => { btn.textContent = "复制链接"; }, 2200);
+  }).catch(() => {});
+});
+
+$("#openRemoteTab").addEventListener("click", () => {
+  window.open("/remote.html", "_blank");
+});
+
+// ── Boot ──────────────────────────────────────────────────────────────────────
 
 setStatus("离线分析就绪", "ready");
 loadPoseModel();

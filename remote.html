@@ -1,0 +1,325 @@
+<!doctype html>
+<html lang="zh-Hans">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#0f172a" />
+    <title>LoopCoach 遥控器</title>
+    <style>
+      :root {
+        color-scheme: dark;
+        --bg: #08111f;
+        --accent: #30d5a8;
+        --accent2: #f5c84b;
+        --blue: #60a5fa;
+        --danger: #fb7185;
+        --text: #f8fafc;
+        --muted: #a7b3c7;
+        --soft: #cbd5e1;
+        --line: rgba(226, 232, 240, 0.16);
+        --panel: rgba(15, 23, 42, 0.88);
+        font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      }
+      *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+      body {
+        background: linear-gradient(135deg, #07111d 0%, #0e1729 46%, #10151f 100%);
+        color: var(--text);
+        min-height: 100svh;
+        padding: max(env(safe-area-inset-top), 16px) 16px max(env(safe-area-inset-bottom), 16px);
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+        max-width: 520px;
+        margin-inline: auto;
+      }
+      button { font: inherit; }
+
+      /* Header */
+      header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 8px 0 4px;
+      }
+      .brand { display: flex; align-items: center; gap: 10px; }
+      .brand-mark {
+        width: 36px; height: 36px;
+        display: grid; place-items: center;
+        background: linear-gradient(135deg, var(--accent), var(--blue));
+        color: #07111d; font-weight: 900; border-radius: 7px; font-size: 14px;
+      }
+      .brand h1 { font-size: 18px; line-height: 1; }
+      .brand p { font-size: 12px; color: var(--muted); margin-top: 2px; }
+
+      /* Status badge */
+      .status-badge {
+        display: flex; align-items: center; gap: 6px;
+        font-size: 13px; padding: 6px 12px;
+        border-radius: 999px; border: 1px solid var(--line); color: var(--muted);
+        transition: all 0.3s;
+      }
+      .status-badge.running {
+        border-color: rgba(48, 213, 168, 0.4); color: #bbf7d0;
+        background: rgba(20, 83, 45, 0.2);
+      }
+      .status-badge.disconnected {
+        border-color: rgba(251, 113, 133, 0.3); color: var(--danger);
+      }
+      .status-dot {
+        width: 7px; height: 7px; border-radius: 50%; background: currentColor;
+        transition: background 0.3s;
+      }
+      .status-badge.running .status-dot {
+        background: var(--accent);
+        box-shadow: 0 0 6px var(--accent);
+        animation: pulse 1.4s ease-in-out infinite;
+      }
+      @keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.4; } }
+
+      /* Cards */
+      .card {
+        background: var(--panel);
+        border: 1px solid var(--line);
+        border-radius: 12px;
+        padding: 14px;
+      }
+      .card-label {
+        font-size: 12px; color: var(--muted); margin-bottom: 10px;
+      }
+      .card-label strong { color: var(--accent2); }
+
+      /* Primary button */
+      .btn-primary {
+        width: 100%; min-height: 80px;
+        display: flex; align-items: center; justify-content: center; gap: 14px;
+        font-size: 22px; font-weight: 800;
+        border-radius: 10px; border: none; cursor: pointer;
+        background: var(--accent); color: #062017;
+        transition: opacity 0.12s, background 0.2s;
+        -webkit-tap-highlight-color: transparent;
+      }
+      .btn-primary:active { opacity: 0.72; }
+      .btn-primary.stop { background: var(--danger); color: #1a0010; }
+      .btn-icon { font-size: 24px; line-height: 1; }
+
+      /* Secondary buttons */
+      .btn-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+      .btn-secondary {
+        min-height: 64px;
+        display: flex; align-items: center; justify-content: center; gap: 8px;
+        font-size: 16px; font-weight: 700;
+        border-radius: 10px; border: 1px solid var(--line);
+        background: rgba(15, 23, 42, 0.92); color: var(--text);
+        cursor: pointer; transition: opacity 0.12s;
+        -webkit-tap-highlight-color: transparent;
+      }
+      .btn-secondary:active { opacity: 0.65; }
+      .btn-secondary.active {
+        background: rgba(30, 64, 175, 0.22);
+        border-color: rgba(96, 165, 250, 0.55); color: #dbeafe;
+      }
+      .btn-secondary.muted-on {
+        background: rgba(251, 113, 133, 0.12);
+        border-color: rgba(251, 113, 133, 0.4); color: var(--danger);
+      }
+
+      /* Mode segmented */
+      .segment-group { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+      .btn-segment {
+        min-height: 56px;
+        display: flex; align-items: center; justify-content: center;
+        font-size: 15px; border-radius: 8px;
+        border: 1px solid var(--line);
+        background: rgba(15, 23, 42, 0.92); color: var(--muted);
+        cursor: pointer; transition: all 0.15s;
+        -webkit-tap-highlight-color: transparent;
+      }
+      .btn-segment.active {
+        background: rgba(96, 165, 250, 0.2);
+        border-color: rgba(96, 165, 250, 0.55); color: var(--text);
+      }
+
+      /* Strictness slider */
+      input[type="range"] {
+        width: 100%; accent-color: var(--accent); margin: 8px 0;
+        height: 6px; cursor: pointer;
+      }
+      .range-labels {
+        display: flex; justify-content: space-between;
+        font-size: 12px; color: var(--muted);
+      }
+
+      /* Footer */
+      footer {
+        margin-top: auto; padding-bottom: 4px;
+        text-align: center; font-size: 12px; color: var(--muted);
+      }
+
+      /* Offline banner */
+      #offlineBanner {
+        display: none; padding: 10px 14px;
+        background: rgba(251, 113, 133, 0.12);
+        border: 1px solid rgba(251, 113, 133, 0.3);
+        border-radius: 8px; color: var(--danger);
+        font-size: 13px; text-align: center;
+      }
+      #offlineBanner.visible { display: block; }
+    </style>
+  </head>
+  <body>
+    <header>
+      <div class="brand">
+        <div class="brand-mark">LC</div>
+        <div>
+          <h1>遥控器</h1>
+          <p>LoopCoach</p>
+        </div>
+      </div>
+      <div id="statusBadge" class="status-badge">
+        <span class="status-dot"></span>
+        <span id="statusText">连接中…</span>
+      </div>
+    </header>
+
+    <div id="offlineBanner">无法连接教练端。请确认两台设备在同一网络，且教练端已用 serve_https.py 启动。</div>
+
+    <div class="card">
+      <button id="startStopBtn" class="btn-primary" type="button">
+        <span class="btn-icon">▶</span>
+        <span id="startStopLabel">开始实时指导</span>
+      </button>
+    </div>
+
+    <div class="card">
+      <div class="card-label">快捷操作</div>
+      <div class="btn-row">
+        <button id="calibrateBtn" class="btn-secondary" type="button">
+          <span>◎</span><span>重新校准</span>
+        </button>
+        <button id="demoBtn" class="btn-secondary" type="button">
+          <span>◌</span><span>演示模式</span>
+        </button>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-label">视角模式</div>
+      <div class="segment-group">
+        <button class="btn-segment active" data-mode="side" type="button">侧面</button>
+        <button class="btn-segment" data-mode="downline" type="button">后方</button>
+        <button class="btn-segment" data-mode="fitness" type="button">通用</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-label">反馈强度：<strong id="strictnessLabel">平衡</strong></div>
+      <input id="strictnessSlider" type="range" min="1" max="3" value="2" />
+      <div class="range-labels"><span>少说</span><span>平衡</span><span>严格</span></div>
+    </div>
+
+    <div class="card">
+      <div class="card-label">语音</div>
+      <div class="btn-row">
+        <button id="muteBtn" class="btn-secondary" type="button">🔊 语音开</button>
+        <button id="testAudioBtn" class="btn-secondary" type="button">🎵 测试音频</button>
+      </div>
+    </div>
+
+    <footer>📡 在同一 Wi-Fi 下使用</footer>
+
+    <script>
+      const STRICTNESS_LABELS = { 1: "少说", 2: "平衡", 3: "严格" };
+
+      let sessionState = { running: false, muted: false, mode: "side", strictness: 2 };
+      let failCount = 0;
+
+      async function send(cmd) {
+        try {
+          await fetch("/rc", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(cmd)
+          });
+        } catch (err) {
+          console.warn("RC send failed:", err);
+        }
+      }
+
+      async function pollState() {
+        try {
+          const res = await fetch("/rc/state");
+          if (!res.ok) throw new Error(res.status);
+          const state = await res.json();
+          failCount = 0;
+          document.getElementById("offlineBanner").classList.remove("visible");
+          applyState(state);
+        } catch {
+          failCount += 1;
+          if (failCount >= 3) {
+            document.getElementById("offlineBanner").classList.add("visible");
+            const badge = document.getElementById("statusBadge");
+            badge.className = "status-badge disconnected";
+            document.getElementById("statusText").textContent = "未连接";
+          }
+        }
+      }
+
+      function applyState(state) {
+        sessionState = { ...sessionState, ...state };
+
+        const badge = document.getElementById("statusBadge");
+        badge.className = "status-badge" + (sessionState.running ? " running" : "");
+        document.getElementById("statusText").textContent = sessionState.running ? "正在运行" : "已暂停";
+
+        const startStopBtn = document.getElementById("startStopBtn");
+        const icon = startStopBtn.querySelector(".btn-icon");
+        if (sessionState.running) {
+          startStopBtn.classList.add("stop");
+          icon.textContent = "■";
+          document.getElementById("startStopLabel").textContent = "停止指导";
+        } else {
+          startStopBtn.classList.remove("stop");
+          icon.textContent = "▶";
+          document.getElementById("startStopLabel").textContent = "开始实时指导";
+        }
+
+        const muteBtn = document.getElementById("muteBtn");
+        muteBtn.textContent = sessionState.muted ? "🔇 语音关" : "🔊 语音开";
+        muteBtn.classList.toggle("muted-on", sessionState.muted);
+
+        document.querySelectorAll(".btn-segment").forEach((btn) => {
+          btn.classList.toggle("active", btn.dataset.mode === sessionState.mode);
+        });
+
+        const slider = document.getElementById("strictnessSlider");
+        if (Number(slider.value) !== sessionState.strictness) {
+          slider.value = sessionState.strictness;
+        }
+        document.getElementById("strictnessLabel").textContent = STRICTNESS_LABELS[sessionState.strictness] || "平衡";
+      }
+
+      document.getElementById("startStopBtn").addEventListener("click", () => {
+        send({ type: sessionState.running ? "stop" : "start" });
+      });
+      document.getElementById("calibrateBtn").addEventListener("click", () => send({ type: "calibrate" }));
+      document.getElementById("demoBtn").addEventListener("click", () => send({ type: "demo" }));
+      document.getElementById("muteBtn").addEventListener("click", () => send({ type: "mute" }));
+      document.getElementById("testAudioBtn").addEventListener("click", () => send({ type: "testAudio" }));
+
+      document.querySelectorAll(".btn-segment").forEach((btn) => {
+        btn.addEventListener("click", () => send({ type: "mode", value: btn.dataset.mode }));
+      });
+
+      const slider = document.getElementById("strictnessSlider");
+      slider.addEventListener("input", () => {
+        document.getElementById("strictnessLabel").textContent = STRICTNESS_LABELS[slider.value];
+      });
+      slider.addEventListener("change", () => {
+        send({ type: "strictness", value: Number(slider.value) });
+      });
+
+      pollState();
+      setInterval(pollState, 1200);
+    </script>
+  </body>
+</html>

@@ -403,6 +403,89 @@ input[type="range"] {
   margin-bottom: 3px;
 }
 
+.top-bar-right {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+.remote-btn {
+  font-size: 20px;
+  opacity: 0.7;
+  transition: opacity 0.15s;
+}
+.remote-btn:hover { opacity: 1; }
+.remote-btn.connected {
+  opacity: 1;
+  border-color: rgba(48, 213, 168, 0.5);
+  background: rgba(20, 83, 45, 0.22);
+}
+
+/* Remote modal overlay */
+.remote-modal {
+  position: fixed;
+  inset: 0;
+  background: rgba(2, 6, 23, 0.72);
+  backdrop-filter: blur(4px);
+  display: grid;
+  place-items: center;
+  z-index: 100;
+  padding: 20px;
+}
+.remote-modal.hidden { display: none; }
+
+.remote-modal-box {
+  background: #111827;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  padding: 22px;
+  width: 100%;
+  max-width: 420px;
+  box-shadow: 0 32px 80px rgba(0, 0, 0, 0.6);
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.remote-modal-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.remote-modal-title {
+  font-size: 18px;
+  font-weight: 800;
+}
+
+.remote-modal-desc {
+  color: var(--muted);
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+.remote-url-box {
+  background: rgba(2, 6, 23, 0.7);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 12px 14px;
+  font-size: 14px;
+  font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  color: var(--accent);
+  word-break: break-all;
+  user-select: all;
+}
+
+.remote-modal-actions {
+  display: flex;
+  gap: 10px;
+}
+
+.remote-modal-actions .secondary-button {
+  flex: 1;
+}
+
 @media (max-width: 980px) {
   .app-shell {
     grid-template-columns: 1fr;
