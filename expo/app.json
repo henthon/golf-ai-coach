@@ -1,0 +1,23 @@
+{
+  "expo": {
+    "name": "LoopCoach",
+    "slug": "loopcoach",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "userInterfaceStyle": "dark",
+    "ios": {
+      "supportsTablet": false,
+      "infoPlist": {
+        "NSCameraUsageDescription": "LoopCoach 使用摄像头显示挥杆画面预览",
+        "NSMotionUsageDescription": "LoopCoach 使用陀螺仪检测挥杆动作"
+      }
+    },
+    "android": {
+      "adaptiveIcon": {
+        "backgroundColor": "#08111f"
+      },
+      "permissions": ["android.permission.CAMERA", "android.permission.VIBRATE"]
+    },
+    "plugins": ["expo-camera"]
+  }
+}

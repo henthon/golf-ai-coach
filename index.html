@@ -19,7 +19,26 @@
               <p>高尔夫实时耳机教练</p>
             </div>
           </div>
-          <div class="status-pill" id="modelStatus">离线分析就绪</div>
+          <div class="top-bar-right">
+            <button class="icon-button remote-btn" id="remoteButton" type="button" aria-label="遥控器" title="遥控器">📡</button>
+            <div class="status-pill" id="modelStatus">离线分析就绪</div>
+          </div>
+        </div>
+
+        <!-- Remote control URL modal -->
+        <div id="remoteModal" class="remote-modal hidden" role="dialog" aria-modal="true" aria-label="遥控器链接">
+          <div class="remote-modal-box">
+            <div class="remote-modal-header">
+              <span class="remote-modal-title">📡 遥控器</span>
+              <button id="closeRemoteModal" class="icon-button" type="button" aria-label="关闭">✕</button>
+            </div>
+            <p class="remote-modal-desc">在另一台设备上打开以下链接，即可远程控制本次练习。</p>
+            <div class="remote-url-box" id="remoteUrlBox"></div>
+            <div class="remote-modal-actions">
+              <button id="copyRemoteUrl" class="secondary-button" type="button">复制链接</button>
+              <button id="openRemoteTab" class="secondary-button" type="button">本机打开</button>
+            </div>
+          </div>
         </div>
 
         <div class="camera-panel">
